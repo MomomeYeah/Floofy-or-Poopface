@@ -1,65 +1,166 @@
-import Image from "next/image";
+'use client';
+
+import { Instagram } from 'lucide-react';
+import { useState } from 'react';
+import { dogs, Dog } from '@/lib/data';
+import { SwipeableCard } from '@/components/SwipeableCard';
+import { ScoreBoard } from '@/components/ScoreBoard';
+import { PoopFaceModal } from '@/components/PoopFaceModal';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Pacifico } from 'next/font/google';
+import Image from 'next/image';
+
+const pacifico = Pacifico({
+  weight: '400',
+  subsets: ['latin'],
+});
 
 export default function Home() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+  const [gameStarted, setGameStarted] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [score, setScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [direction, setDirection] = useState<'left' | 'right' | null>(null);
+  const [showModal, setShowModal] = useState(false);
+
+  const currentDog = dogs[currentIndex];
+  const isGameOver = currentIndex >= dogs.length;
+
+  const handleSwipe = (dir: 'left' | 'right') => {
+    if (isGameOver) return;
+
+    // In this new logic, EVERY dog is a "poop_face".
+    // Left = Poop Face (Correct)
+    // Right = Floofy (Incorrect)
+
+    if (dir === 'left') {
+      // Correct guess (Poop Face)
+      setScore(s => s + 1);
+      setStreak(s => s + 1);
+      setDirection(dir);
+
+      setTimeout(() => {
+        setCurrentIndex(prev => prev + 1);
+        setDirection(null);
+      }, 200);
+    } else {
+      // Incorrect guess (Floofy)
+      setStreak(0);
+      setDirection(dir);
+      setShowModal(true);
+    }
+  };
+
+  const handleModalContinue = () => {
+    setShowModal(false);
+    // Move to next card after closing modal
+    setTimeout(() => {
+      setCurrentIndex(prev => prev + 1);
+      setDirection(null);
+    }, 200);
+  };
+
+  const resetGame = () => {
+    setCurrentIndex(0);
+    setScore(0);
+    setStreak(0);
+  };
+
+  const InstagramLink = () => (
+    <a
+      href="https://www.instagram.com/scoutscoutbarkitallout"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="mt-4 md:mt-8 flex items-center justify-center gap-2 text-sm font-medium text-slate-900 opacity-70 transition-opacity hover:opacity-100"
+    >
+      <Instagram className="h-5 w-5" />
+      <span>@scoutscoutbarkitallout</span>
+    </a>
+  );
+
+  if (!gameStarted) {
+    return (
+      <main
+        className="flex min-h-screen flex-col items-center justify-center p-4 overflow-hidden bg-cover bg-center bg-no-repeat text-center"
+        style={{ backgroundImage: "url('/background.png')" }}
+      >
+        <div className="w-full max-w-md rounded-3xl bg-white/90 p-6 md:p-8 shadow-2xl backdrop-blur-sm">
+          <h1 className={`${pacifico.className} mb-4 text-4xl md:text-5xl text-slate-900`}>
+            Floofy or Poop Face?
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mb-2 text-lg md:text-xl font-medium text-slate-700">
+            Guess if Scout is Floofy or a Poop Face
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <p className="mb-4 md:mb-8 text-xs md:text-sm text-slate-500">
+            Swipe left for Poop Face and right for Floofy
+          </p>
+
+          <div className="flex justify-center mb-4 md:mb-8">
             <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+              src="/instruction-card.png"
+              alt="Instructions"
+              width={300}
+              height={300}
+              className="object-contain w-48 h-48 md:w-auto md:h-auto"
+              priority
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          </div>
+
+          <button
+            onClick={() => setGameStarted(true)}
+            className="w-full rounded-full bg-slate-900 py-3 md:py-4 text-lg md:text-xl font-bold text-white transition-transform hover:scale-105 active:scale-95 shadow-lg"
           >
-            Documentation
-          </a>
+            Begin Game
+          </button>
         </div>
+        <InstagramLink />
       </main>
-    </div>
+    );
+  }
+
+  return (
+    <main
+      className="flex min-h-screen flex-col items-center justify-center p-4 overflow-hidden bg-cover bg-center bg-no-repeat"
+      style={{ backgroundImage: "url('/background.png')" }}
+    >
+      <PoopFaceModal isOpen={showModal} onContinue={handleModalContinue} />
+
+      <div className="w-full max-w-md">
+        <h1 className="mb-4 md:mb-6 text-center text-3xl md:text-4xl font-black text-slate-900 tracking-tighter drop-shadow-sm">
+          <span className="text-green-600">Floofy</span> or <span className="text-red-600">Poop Face</span>?
+        </h1>
+
+        <ScoreBoard score={score} streak={streak} />
+
+        <div className="relative h-[500px] md:h-[600px] w-full">
+          <AnimatePresence>
+            {!isGameOver && (
+              <SwipeableCard
+                key={currentDog.id}
+                dog={currentDog}
+                onSwipe={handleSwipe}
+                active={!showModal} // Disable swiping while modal is open
+              />
+            )}
+          </AnimatePresence>
+
+          {isGameOver && (
+            <div className="flex h-full w-full flex-col items-center justify-center rounded-3xl bg-white p-8 text-center shadow-xl">
+              <h2 className="mb-4 text-3xl font-bold">Game Over!</h2>
+              <p className="mb-8 text-xl">
+                You scored <span className="font-bold text-green-600">{score}</span> out of {dogs.length}!
+              </p>
+              <button
+                onClick={resetGame}
+                className="rounded-full bg-slate-900 px-8 py-4 text-lg font-bold text-white transition-transform hover:scale-105 active:scale-95"
+              >
+                Play Again
+              </button>
+            </div>
+          )}
+        </div>
+        <InstagramLink />
+      </div>
+    </main>
   );
 }
